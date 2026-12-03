@@ -1,45 +1,40 @@
-from itertools import product
+print("Neelam Mridhvik Reddy")
+print("1BM24CS344")
+facts = {
+    "American(Robert)",
+    "Missile(T1)",
+    "Owns(A,T1)",
+    "Enemy(A,America)"
+}
 
-CONSTANTS = ("Asha", "Milo")
-FACTS = {("Cat", "Milo"), ("Owns", "Asha", "Milo")}
-RULES = [
-    (("x",), [("Cat", "x")], ("Pet", "x")),
-    (("x", "y"), [("Owns", "x", "y"), ("Pet", "y")],
-     ("PetOwner", "x")),
+rules = [
+    ({"Missile(T1)"}, "Weapon(T1)"),
+
+    ({"Missile(T1)", "Owns(A,T1)"},
+     "Sells(Robert,T1,A)"),
+
+    ({"Enemy(A,America)"}, "Hostile(A)"),
+
+    ({"American(Robert)", "Weapon(T1)",
+      "Sells(Robert,T1,A)", "Hostile(A)"},
+     "Criminal(Robert)")
 ]
 
+changed = True
 
-def ground(atom, assignment):
-    return (atom[0], *(assignment.get(arg, arg) for arg in atom[1:]))
+while changed:
+    changed = False
 
+    for conditions, conclusion in rules:
+        if conditions.issubset(facts) and conclusion not in facts:
+            facts.add(conclusion)
+            print("Derived:", conclusion)
+            changed = True
 
-def show(atom):
-    return atom[0] + "(" + ", ".join(atom[1:]) + ")"
+query = "Criminal(Robert)"
 
-
-def forward_chain(facts, rules, constants):
-    known = set(facts)
-    while True:
-        changed = False
-        for variables, conditions, conclusion in rules:
-            for values in product(constants, repeat=len(variables)):
-                assignment = dict(zip(variables, values))
-                premises = [ground(atom, assignment) for atom in conditions]
-                result = ground(conclusion, assignment)
-                if result not in known and all(p in known for p in premises):
-                    known.add(result)
-                    print(f"{' and '.join(map(show, premises))} -> {show(result)}")
-                    changed = True
-        if not changed:
-            return known
-
-
-print("Initial facts:", ", ".join(map(show, sorted(FACTS))))
-print("Rules:")
-for _, conditions, conclusion in RULES:
-    print(" ", " and ".join(map(show, conditions)), "->", show(conclusion))
-print("Derivation:")
-known = forward_chain(FACTS, RULES, CONSTANTS)
-print("Final facts:", ", ".join(map(show, sorted(known))))
-for query in [("PetOwner", "Asha"), ("PetOwner", "Milo")]:
-    print(f"KB entails {show(query)}: {query in known}")
+if query in facts:
+    print("Query:", query)
+    print("Result: Proved")
+else:
+    print("Result: Not Proved")
